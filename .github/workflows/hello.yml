@@ -1,0 +1,15 @@
+# Topic 01: the smallest useful workflow.
+# Events start it, jobs group steps, each job runs on a runner.
+name: 01 Hello
+
+on: [push]
+
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Show what triggered this run
+        run: echo "Triggered by ${{ github.event_name }} on ${{ github.ref_name }}"
+      - name: List the files the runner sees
+        run: ls -la
