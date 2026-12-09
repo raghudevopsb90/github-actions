@@ -1,0 +1,65 @@
+# Reusable CI for RoboShop services. Called by each service repo (see 10-reusable-workflow-aws-oidc/caller.yml).
+# Runs only when another workflow calls it (workflow_call). Pushing to this repo does not start it.
+name: CI (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      component_name:
+        description: RoboShop component, for example cart
+        required: true
+        type: string
+      aws_role_arn:
+        description: IAM role for GitHub OIDC (ECR push)
+        required: true
+        type: string
+      aws_region:
+        description: AWS region of the ECR registry
+        type: string
+        default: us-east-1
+
+# Least privilege for the whole workflow. The job below adds id-token for OIDC.
+permissions:
+  contents: read
+
+jobs:
+  build-scan-push:
+    runs-on: self-hosted
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write   # needed so the job can request an OIDC token
+    steps:
+      - name: Check out the service code
+        uses: actions/checkout@v6
+
+      - name: Get short-lived AWS credentials with OIDC
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ inputs.aws_role_arn }}
+          aws-region: ${{ inputs.aws_region }}
+
+      - name: Log Docker in to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build the image, tagged with the commit SHA
+        env:
+          COMPONENT: ${{ inputs.component_name }}
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: ${{ github.sha }}
+        run: make docker-build component="$COMPONENT" registry="$REGISTRY" tag="$TAG"
+
+      - name: Scan the image before it is pushed
+        env:
+          COMPONENT: ${{ inputs.component_name }}
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: ${{ github.sha }}
+        run: make docker-scan component="$COMPONENT" registry="$REGISTRY" tag="$TAG"
+
+      - name: Push the image to ECR
+        env:
+          COMPONENT: ${{ inputs.component_name }}
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: ${{ github.sha }}
+        run: make docker-push component="$COMPONENT" registry="$REGISTRY" tag="$TAG"

@@ -1,42 +1,18 @@
-# Topic 09: decide whether a job or step runs.
-name: 09 Conditionals
+# Put this in each service repo, for example roboshop-cart, at .github/workflows/main.yml.
+# It calls the reusable workflow in the github-actions repo. The service repo keeps only this file.
+name: Cart Main Pipeline
 
 on:
   push:
-  workflow_dispatch:
-    inputs:
-      fail:
-        description: Make the build fail on purpose
-        type: boolean
-        default: false
+    branches: [main]
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "Building"
-      - name: Fail on purpose when the input says so
-        if: github.event_name == 'workflow_dispatch' && inputs.fail == true
-        run: exit 1
-
-  # Only on main. Inside if: you can leave out ${{ }}.
-  deploy-dev:
-    needs: build
-    if: github.ref == 'refs/heads/test'
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "Deploying to dev"
-      - name: Collect logs only when this job failed
-        if: failure()
-        run: echo "Would collect logs"
-
-  # Still runs when build or deploy-dev failed or was skipped.
-  notify:
-    needs: [build, deploy-dev]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Report the results of the jobs above
-        run: |
-          echo "build: ${{ needs.build.result }}"
-          echo "deploy-dev: ${{ needs.deploy-dev.result }}"
+  ci:
+    # The caller must grant what the reusable workflow needs.
+    permissions:
+      id-token: write
+      contents: read
+    uses: raghudevopsb90/github-actions/.github/workflows/ci.yml@main
+    with:
+      component_name: cart
+      aws_role_arn: ${{ vars.AWS_ROLE_ARN }}
