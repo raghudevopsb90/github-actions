@@ -1,41 +1,53 @@
-# Topic 05: where variables and secrets come from, and how to pass them safely.
-# Create a repo variable ECR_REGISTRY (Settings -> Secrets and variables -> Actions -> Variables)
-# and a repo secret SONAR_TOKEN (Secrets tab) to see the values. Neither is required to run.
-name: 05 Env, vars and secrets
+# Topic 06: parallel jobs, job dependencies with needs, and matrix builds.
+name: 06 Jobs, needs and matrix
 
 on: workflow_dispatch
 
-env:
-  APP: cart
-
 jobs:
-  build:
+  # Runs first. Everything with needs: lint waits for it.
+  lint:
     runs-on: ubuntu-latest
-    env:
-      STAGE: build
     steps:
-      - name: Show the variables and the closest-level rule
-        env:
-          LOCAL: step-level
-        run: |
-          echo "APP=$APP STAGE=$STAGE LOCAL=$LOCAL"
-          echo "Commit $GITHUB_SHA by $GITHUB_ACTOR on $GITHUB_REF_NAME"
+      - uses: actions/checkout@v6
+      - run: 'echo "Would run: npx eslint ."'
 
-      - name: Configuration variable (not secret, shown in logs)
-        run: echo "Registry is ${{ vars.ECR_REGISTRY || 'not set' }}"
+  # These three start in parallel once lint succeeds.
+  unit-test:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: echo "Would run unit tests"
 
-      - name: Secret, passed only to this step
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: |
-          if [ -n "$SONAR_TOKEN" ]; then
-            echo "SONAR_TOKEN is set (its value is never printed)"
-          else
-            echo "SONAR_TOKEN is not set"
-          fi
+  integration-test:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: echo "Would run integration tests"
 
-      - name: The next step does not see the secret
-        run: |
-          if [ -z "$SONAR_TOKEN" ]; then
-            echo "No secret here, as expected"
-          fi
+  sast:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: echo "Would run a security scan"
+
+  # Waits for all three to succeed.
+  build-ready:
+    needs: [unit-test, integration-test, sast]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "All checks passed"
+
+  # One job per combination: 3 components x 2 Node versions = 6 jobs.
+  matrix-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [cart, user, catalogue]
+        node: ["22", "24"]
+    steps:
+      - uses: actions/checkout@v6
+      - run: echo "Testing ${{ matrix.component }} on Node ${{ matrix.node }}"
