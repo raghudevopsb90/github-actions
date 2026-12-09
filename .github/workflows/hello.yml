@@ -21,6 +21,7 @@ jobs:
         run: echo "Runner OS is $RUNNER_OS"
 
   deploy-dev:
+    needs: check
     runs-on: roboshop
     timeout-minutes: 5
     # Environment "dev" is created on first use. Add required reviewers
