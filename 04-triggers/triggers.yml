@@ -1,0 +1,38 @@
+# Topic 04: events that start a workflow, and their filters.
+name: 04 Triggers
+
+on:
+  # Every push except to main. Only when files under app/ change.
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - "app/**"
+
+  # Pull requests into main: opened, new commits pushed, reopened.
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+
+  # A button in the UI, with an input.
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [dev, qa]
+        default: dev
+
+  # Cron in UTC: Mondays 03:00.
+  schedule:
+    - cron: "0 3 * * 1"
+
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Which event started this run
+        run: echo "event=${{ github.event_name }}"
+      - name: Input (only set for workflow_dispatch)
+        run: echo "environment=${{ inputs.environment || 'not set' }}"

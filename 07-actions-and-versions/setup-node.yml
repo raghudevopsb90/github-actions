@@ -1,0 +1,27 @@
+# Topic 07: using actions, with their inputs and their versions.
+name: 07 Actions and versions
+
+on: workflow_dispatch
+
+jobs:
+  node-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Official action, pinned to a major version.
+      - uses: actions/checkout@v6
+
+      # Official action with inputs (with:).
+      - name: Install Node 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - name: Show the tool versions
+        run: |
+          node --version
+          npm --version
+
+      # Third-party actions: pin to a full 40-character commit SHA and keep the tag in a comment.
+      # Example shape (replace with a real SHA you have checked):
+      #   uses: owner/repo@0123456789abcdef0123456789abcdef01234567  # v1.2.3

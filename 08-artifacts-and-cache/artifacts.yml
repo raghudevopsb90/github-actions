@@ -1,0 +1,47 @@
+# Topic 08: pass files between jobs with artifacts, and speed up runs with a cache.
+name: 08 Artifacts and cache
+
+on: workflow_dispatch
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Produce a coverage report
+        run: |
+          mkdir -p coverage
+          echo "lines: 92%" > coverage/summary.txt
+      - name: Save the report for other jobs and for download
+        uses: actions/upload-artifact@v4
+        with:
+          name: cart-coverage
+          path: coverage/
+          retention-days: 7
+
+  # Jobs do not share files. This job gets the report from the artifact.
+  report:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the report
+        uses: actions/download-artifact@v4
+        with:
+          name: cart-coverage
+          path: coverage/
+      - run: cat coverage/summary.txt
+
+  cached-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      # The cache key changes when package-lock.json changes.
+      # A cache is only a speed-up: the build must still work without it.
+      - name: Cache the npm download folder
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            npm-${{ runner.os }}-
+      - run: echo "Build runs here with or without the cache"

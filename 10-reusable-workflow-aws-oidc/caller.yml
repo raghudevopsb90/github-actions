@@ -1,0 +1,18 @@
+# Put this in each service repo, for example roboshop-cart, at .github/workflows/main.yml.
+# It calls the reusable workflow in the github-actions repo. The service repo keeps only this file.
+name: Cart Main Pipeline
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  ci:
+    # The caller must grant what the reusable workflow needs.
+    permissions:
+      id-token: write
+      contents: read
+    uses: raghudevopsb90/github-actions/.github/workflows/ci.yml@main
+    with:
+      component_name: cart
+      aws_role_arn: ${{ vars.AWS_ROLE_ARN }}

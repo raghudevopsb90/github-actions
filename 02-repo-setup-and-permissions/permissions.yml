@@ -1,0 +1,31 @@
+# Topic 02: least privilege for GITHUB_TOKEN, and an environment gate.
+# Repo default (Settings -> Actions -> General) should be "Read repository contents".
+name: 02 Permissions and environment gate
+
+on:
+  workflow_dispatch:
+
+# Workflow-level default: read only.
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - name: Confirm the runner
+        run: echo "Runner OS is $RUNNER_OS"
+
+  deploy-dev:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Environment "dev" is created on first use. Add required reviewers
+    # for qa, uat and prod in Settings -> Environments.
+    environment: dev
+    steps:
+      - run: echo "Would deploy to dev"

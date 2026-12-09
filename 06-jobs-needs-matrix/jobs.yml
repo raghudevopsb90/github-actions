@@ -1,0 +1,53 @@
+# Topic 06: parallel jobs, job dependencies with needs, and matrix builds.
+name: 06 Jobs, needs and matrix
+
+on: workflow_dispatch
+
+jobs:
+  # Runs first. Everything with needs: lint waits for it.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: 'echo "Would run: npx eslint ."'
+
+  # These three start in parallel once lint succeeds.
+  unit-test:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: echo "Would run unit tests"
+
+  integration-test:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: echo "Would run integration tests"
+
+  sast:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: echo "Would run a security scan"
+
+  # Waits for all three to succeed.
+  build-ready:
+    needs: [unit-test, integration-test, sast]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "All checks passed"
+
+  # One job per combination: 3 components x 2 Node versions = 6 jobs.
+  matrix-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [cart, user, catalogue]
+        node: ["22", "24"]
+    steps:
+      - uses: actions/checkout@v6
+      - run: echo "Testing ${{ matrix.component }} on Node ${{ matrix.node }}"

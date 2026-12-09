@@ -1,0 +1,45 @@
+# Topic 11: promote one image through qa, uat and prod, with an approval gate on each environment.
+# Set required reviewers on the qa, uat and prod environments (Settings -> Environments).
+# The deploy command is a placeholder: replace it with your Argo CD or kubectl command.
+name: 11 Deploy and environments
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Image tag to promote (the git SHA)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: qa          # pauses here until a reviewer approves
+    permissions:
+      contents: read
+      id-token: write        # OIDC to AWS, same pattern as topic 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Deploy to qa
+        env:
+          TAG: ${{ inputs.image_tag }}
+        run: make deploy env=qa tag="$TAG"
+
+  deploy-prod:
+    needs: deploy-qa         # never starts until qa succeeded
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: prod        # its own approval gate, and its own secrets
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Deploy to prod
+        env:
+          TAG: ${{ inputs.image_tag }}
+        run: make deploy env=prod tag="$TAG"

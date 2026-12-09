@@ -1,0 +1,26 @@
+# Topic 03: the YAML rules that most workflow errors come from.
+name: 03 YAML syntax
+
+on: workflow_dispatch
+
+# Workflow-level variables, visible to every job.
+env:
+  COMPONENT: cart
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      # A ": " (colon and space) inside a plain value breaks parsing. Quote the whole value.
+      - name: Quoted value with a colon
+        run: 'echo "Status: done"'
+
+      # | keeps each line of the script separate.
+      - name: Multi-line script
+        run: |
+          echo "Component is $COMPONENT"
+          echo "Each line runs on its own"
+
+      # ${{ }} is an expression, evaluated by GitHub before the step runs.
+      - name: Expression
+        run: echo "Branch is ${{ github.ref_name }}"
