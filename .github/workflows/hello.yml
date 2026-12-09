@@ -1,16 +1,30 @@
-# Topic 01: the smallest useful workflow.
-# Events start it, jobs group steps, each job runs on a runner.
-name: 01 Hello
+# Topic 02: least privilege for GITHUB_TOKEN, and an environment gate.
+# Repo default (Settings -> Actions -> General) should be "Read repository contents".
+name: 02 Permissions and environment gate
 
-on: [push]
+on:
+  workflow_dispatch:
+
+# Workflow-level default: read only.
+permissions:
+  contents: read
 
 jobs:
-  explore:
+  check:
     runs-on: roboshop
+    timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v6
-      - name: Show what triggered this run
-        run: echo "Triggered by ${{ github.event_name }} on ${{ github.ref_name }}"
-      - name: List the files the runner sees
-        run: ls -la
-#
+      - name: Confirm the runner
+        run: echo "Runner OS is $RUNNER_OS"
+
+  deploy-dev:
+    runs-on: roboshop
+    timeout-minutes: 5
+    # Environment "dev" is created on first use. Add required reviewers
+    # for qa, uat and prod in Settings -> Environments.
+    environment: dev
+    steps:
+      - run: echo "Would deploy to dev"
